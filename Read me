@@ -1,0 +1,303 @@
+/*
+   SMART TRAFFIC CONTROL SYSTEM
+   --------------------------------
+   Features:
+   1. Traffic density detection using ultrasonic sensors
+   2. Automatic traffic control
+   3. Emergency override using Serial Monitor
+      Commands:
+      E1 -> Road 1 Emergency
+      E2 -> Road 2 Emergency
+      E3 -> Road 3 Emergency
+*/
+
+// ================= PIN DEFINITIONS =================
+
+// Road 1
+#define R1_TRIG 11
+#define R1_ECHO 12
+#define R1_GREEN 2
+#define R1_YELLOW 3
+#define R1_RED 4
+
+// Road 2
+#define R2_TRIG 13
+#define R2_ECHO A0
+#define R2_GREEN 5
+#define R2_YELLOW 6
+#define R2_RED 7
+
+// Road 3
+#define R3_TRIG A1
+#define R3_ECHO A2
+#define R3_GREEN 8
+#define R3_YELLOW 9
+#define R3_RED 10
+
+// ================= TIMING =================
+
+#define GREEN_TIME 5000
+#define YELLOW_TIME 2000
+
+// ================= GLOBAL VARIABLES =================
+
+float distance1, distance2, distance3;
+
+// ================= FUNCTION TO READ SENSOR =================
+
+float readDistance(int trigPin, int echoPin) {
+
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+
+  digitalWrite(trigPin, LOW);
+
+  long duration = pulseIn(echoPin, HIGH, 30000);
+
+  if (duration == 0) {
+    return 999;
+  }
+
+  float distance = duration * 0.034 / 2;
+
+  return distance;
+}
+
+// ================= FUNCTION TO TURN ALL RED =================
+
+void allRed() {
+
+  digitalWrite(R1_GREEN, LOW);
+  digitalWrite(R1_YELLOW, LOW);
+  digitalWrite(R1_RED, HIGH);
+
+  digitalWrite(R2_GREEN, LOW);
+  digitalWrite(R2_YELLOW, LOW);
+  digitalWrite(R2_RED, HIGH);
+
+  digitalWrite(R3_GREEN, LOW);
+  digitalWrite(R3_YELLOW, LOW);
+  digitalWrite(R3_RED, HIGH);
+}
+
+// ================= ROAD CONTROL FUNCTIONS =================
+
+void road1Green() {
+
+  allRed();
+
+  digitalWrite(R1_RED, LOW);
+  digitalWrite(R1_GREEN, HIGH);
+
+  Serial.println("Road 1 GREEN");
+
+  unsigned long start = millis();
+
+  while (millis() - start < GREEN_TIME) {
+
+    checkEmergency();
+
+    delay(50);
+  }
+
+  digitalWrite(R1_GREEN, LOW);
+  digitalWrite(R1_YELLOW, HIGH);
+
+  Serial.println("Road 1 YELLOW");
+
+  delay(YELLOW_TIME);
+
+  digitalWrite(R1_YELLOW, LOW);
+  digitalWrite(R1_RED, HIGH);
+}
+
+void road2Green() {
+
+  allRed();
+
+  digitalWrite(R2_RED, LOW);
+  digitalWrite(R2_GREEN, HIGH);
+
+  Serial.println("Road 2 GREEN");
+
+  unsigned long start = millis();
+
+  while (millis() - start < GREEN_TIME) {
+
+    checkEmergency();
+
+    delay(50);
+  }
+
+  digitalWrite(R2_GREEN, LOW);
+  digitalWrite(R2_YELLOW, HIGH);
+
+  Serial.println("Road 2 YELLOW");
+
+  delay(YELLOW_TIME);
+
+  digitalWrite(R2_YELLOW, LOW);
+  digitalWrite(R2_RED, HIGH);
+}
+
+void road3Green() {
+
+  allRed();
+
+  digitalWrite(R3_RED, LOW);
+  digitalWrite(R3_GREEN, HIGH);
+
+  Serial.println("Road 3 GREEN");
+
+  unsigned long start = millis();
+
+  while (millis() - start < GREEN_TIME) {
+
+    checkEmergency();
+
+    delay(50);
+  }
+
+  digitalWrite(R3_GREEN, LOW);
+  digitalWrite(R3_YELLOW, HIGH);
+
+  Serial.println("Road 3 YELLOW");
+
+  delay(YELLOW_TIME);
+
+  digitalWrite(R3_YELLOW, LOW);
+  digitalWrite(R3_RED, HIGH);
+}
+
+// ================= EMERGENCY FUNCTION =================
+
+void checkEmergency() {
+
+  if (Serial.available()) {
+
+    String cmd = Serial.readStringUntil('\n');
+
+    cmd.trim();
+
+    if (cmd == "E1") {
+
+      Serial.println("EMERGENCY ROAD 1");
+
+      allRed();
+
+      digitalWrite(R1_RED, LOW);
+      digitalWrite(R1_GREEN, HIGH);
+
+      delay(10000);
+
+      allRed();
+    }
+
+    else if (cmd == "E2") {
+
+      Serial.println("EMERGENCY ROAD 2");
+
+      allRed();
+
+      digitalWrite(R2_RED, LOW);
+      digitalWrite(R2_GREEN, HIGH);
+
+      delay(10000);
+
+      allRed();
+    }
+
+    else if (cmd == "E3") {
+
+      Serial.println("EMERGENCY ROAD 3");
+
+      allRed();
+
+      digitalWrite(R3_RED, LOW);
+      digitalWrite(R3_GREEN, HIGH);
+
+      delay(10000);
+
+      allRed();
+    }
+  }
+}
+
+// ================= SETUP =================
+
+void setup() {
+
+  Serial.begin(9600);
+
+  delay(1000);
+
+  // Sensor Pins
+  pinMode(R1_TRIG, OUTPUT);
+  pinMode(R1_ECHO, INPUT);
+
+  pinMode(R2_TRIG, OUTPUT);
+  pinMode(R2_ECHO, INPUT);
+
+  pinMode(R3_TRIG, OUTPUT);
+  pinMode(R3_ECHO, INPUT);
+
+  // Traffic Light Pins
+  pinMode(R1_GREEN, OUTPUT);
+  pinMode(R1_YELLOW, OUTPUT);
+  pinMode(R1_RED, OUTPUT);
+
+  pinMode(R2_GREEN, OUTPUT);
+  pinMode(R2_YELLOW, OUTPUT);
+  pinMode(R2_RED, OUTPUT);
+
+  pinMode(R3_GREEN, OUTPUT);
+  pinMode(R3_YELLOW, OUTPUT);
+  pinMode(R3_RED, OUTPUT);
+
+  allRed();
+
+  Serial.println("SMART TRAFFIC SYSTEM STARTED");
+  Serial.println("Commands: E1 E2 E3");
+}
+
+// ================= MAIN LOOP =================
+
+void loop() {
+
+  // Read sensor distances
+  distance1 = readDistance(R1_TRIG, R1_ECHO);
+  distance2 = readDistance(R2_TRIG, R2_ECHO);
+  distance3 = readDistance(R3_TRIG, R3_ECHO);
+
+  Serial.print("Road1: ");
+  Serial.print(distance1);
+
+  Serial.print(" cm  |  Road2: ");
+  Serial.print(distance2);
+
+  Serial.print(" cm  |  Road3: ");
+  Serial.print(distance3);
+
+  Serial.println(" cm");
+
+  // Lower distance = More traffic
+  if (distance1 <= distance2 && distance1 <= distance3) {
+
+    road1Green();
+  }
+
+  else if (distance2 <= distance1 && distance2 <= distance3) {
+
+    road2Green();
+  }
+
+  else {
+
+    road3Green();
+  }
+
+  delay(500);
+}
